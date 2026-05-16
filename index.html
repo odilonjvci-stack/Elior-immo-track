@@ -1,0 +1,884 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<title>ELIOR IMMO TRACK</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+
+<style>
+:root{
+  --blue:#081225;
+  --blue2:#123c96;
+  --orange:#ff7414;
+  --bg:#eef2f7;
+  --white:#ffffff;
+  --text:#111827;
+  --muted:#64748b;
+  --green:#16a34a;
+  --red:#dc2626;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  font-family:Arial, Helvetica, sans-serif;
+  background:var(--bg);
+  color:var(--text);
+}
+.top{
+  background:linear-gradient(135deg,#081225,#123c96);
+  color:white;
+  text-align:center;
+  padding:35px 15px 30px;
+}
+.top h1{
+  margin:0;
+  font-size:30px;
+  font-weight:900;
+}
+.top p{
+  margin:10px 0 0;
+  font-size:18px;
+}
+.nav{
+  background:white;
+  padding:15px;
+  display:grid;
+  grid-template-columns:repeat(3,1fr);
+  gap:12px;
+  position:sticky;
+  top:0;
+  z-index:10;
+}
+.nav button{
+  border:0;
+  border-radius:14px;
+  padding:17px 5px;
+  background:var(--blue);
+  color:white;
+  font-size:17px;
+  font-weight:800;
+}
+.nav button.active{
+  background:var(--orange);
+}
+.container{
+  padding:20px 14px 80px;
+}
+.card{
+  background:white;
+  border-radius:22px;
+  padding:24px;
+  margin-bottom:22px;
+  box-shadow:0 10px 25px rgba(0,0,0,.08);
+}
+h2{
+  margin-top:0;
+  font-size:30px;
+}
+h3{
+  margin-top:0;
+}
+.stats{
+  display:grid;
+  grid-template-columns:repeat(2,1fr);
+  gap:14px;
+}
+.stat{
+  background:var(--blue);
+  color:white;
+  border-radius:18px;
+  padding:25px 10px;
+  text-align:center;
+}
+.stat strong{
+  display:block;
+  color:var(--orange);
+  font-size:32px;
+  margin-bottom:15px;
+}
+.stat span{
+  font-size:20px;
+}
+input,select,textarea{
+  width:100%;
+  padding:14px;
+  border:1px solid #cbd5e1;
+  border-radius:12px;
+  margin:8px 0;
+  font-size:16px;
+}
+textarea{min-height:90px}
+.btn{
+  width:100%;
+  border:0;
+  border-radius:14px;
+  padding:15px;
+  font-size:17px;
+  font-weight:800;
+  margin-top:10px;
+  color:white;
+  background:var(--blue);
+}
+.btn.orange{background:var(--orange)}
+.btn.green{background:var(--green)}
+.btn.red{background:var(--red)}
+.btn.gray{background:#475569}
+.section{display:none}
+.section.active{display:block}
+.login{
+  max-width:430px;
+  margin:35px auto;
+}
+.small{
+  font-size:13px;
+  color:var(--muted);
+}
+.table-wrap{
+  overflow-x:auto;
+}
+table{
+  width:100%;
+  border-collapse:collapse;
+  background:white;
+}
+th,td{
+  border-bottom:1px solid #e5e7eb;
+  padding:10px;
+  font-size:14px;
+  text-align:left;
+}
+th{
+  background:#e2e8f0;
+}
+.badge{
+  display:inline-block;
+  padding:6px 10px;
+  border-radius:30px;
+  color:white;
+  font-size:12px;
+}
+.fondation{background:#dc2626}
+.elevation{background:#f97316}
+.toiture{background:#2563eb}
+.finition{background:#7c3aed}
+.achevee{background:#16a34a}
+.cle{background:#0f766e}
+.louee{background:#111827}
+.hidden{display:none}
+.photo{
+  width:75px;
+  height:55px;
+  object-fit:cover;
+  border-radius:10px;
+}
+.footer{
+  text-align:center;
+  color:#64748b;
+  font-size:13px;
+  margin-top:30px;
+}
+.userbar{
+  background:#fff;
+  padding:10px 15px;
+  font-size:14px;
+  color:#334155;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+}
+.userbar button{
+  width:auto;
+  padding:8px 12px;
+  border-radius:10px;
+  background:#dc2626;
+  color:#fff;
+  border:0;
+}
+@media(max-width:600px){
+  .top h1{font-size:28px}
+  .top p{font-size:17px}
+  .nav{grid-template-columns:repeat(3,1fr)}
+  h2{font-size:28px}
+}
+</style>
+</head>
+
+<body>
+
+<div class="top">
+  <h1>ELIOR IMMO TRACK</h1>
+  <p>Prospection • Suivi GPS • Gestion immobilière</p>
+</div>
+
+<div id="loginBox" class="login card">
+  <h2>Connexion</h2>
+  <input id="loginUsername" placeholder="Nom d'utilisateur">
+  <input id="loginPin" type="password" placeholder="Code PIN">
+  <button class="btn orange" onclick="login()">Se connecter</button>
+  <p class="small">Accès par défaut : admin / 1234</p>
+</div>
+
+<div id="app" class="hidden">
+
+  <div class="userbar">
+    <span id="userInfo"></span>
+    <button onclick="logout()">Déconnexion</button>
+  </div>
+
+  <div class="nav">
+    <button class="active" onclick="showSection('accueil',this)">Accueil</button>
+    <button onclick="showSection('ajouter',this)">Ajouter</button>
+    <button onclick="showSection('maisons',this)">Maisons</button>
+    <button onclick="showSection('suivi',this)">Suivi</button>
+    <button onclick="showSection('cles',this)">Clés</button>
+    <button onclick="showSection('location',this)">Location</button>
+    <button id="usersBtn" class="hidden" onclick="showSection('users',this)">Utilisateurs</button>
+  </div>
+
+  <div class="container">
+
+    <section id="accueil" class="section active">
+      <div class="card">
+        <h2>Tableau de bord</h2>
+        <div class="stats">
+          <div class="stat"><strong id="totalMaisons">0</strong><span>Maisons suivies</span></div>
+          <div class="stat"><strong id="constructionCount">0</strong><span>En construction</span></div>
+          <div class="stat"><strong id="acheveeCount">0</strong><span>Achevées</span></div>
+          <div class="stat"><strong id="loueeCount">0</strong><span>Louées</span></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Objectif de la plateforme</h2>
+        <p style="font-size:20px;line-height:1.35">
+          Repérer les maisons en construction, enregistrer la position GPS,
+          suivre l’évolution chaque mois, contacter le propriétaire, récupérer
+          la clé et devenir l’agent immobilier qui fait entrer le premier locataire.
+        </p>
+      </div>
+
+      <div class="footer">ELIOR GROUP 2026 — ELIOR IMMO TRACK</div>
+    </section>
+
+    <section id="ajouter" class="section">
+      <div class="card">
+        <h2>Ajouter une maison</h2>
+
+        <input id="quartier" placeholder="Zone / quartier">
+        <input id="typeBien" placeholder="Type : studio, 2 pièces, villa, immeuble...">
+
+        <select id="etat">
+          <option value="fondation">Fondation</option>
+          <option value="elevation">Élévation</option>
+          <option value="toiture">Toiture</option>
+          <option value="finition">Finition</option>
+          <option value="achevee">Achevée</option>
+        </select>
+
+        <input id="nbLogements" type="number" placeholder="Nombre de logements prévus">
+        <input id="proprietaire" placeholder="Nom du propriétaire">
+        <input id="telephone" placeholder="Téléphone / WhatsApp propriétaire">
+        <input id="photoUrl" placeholder="Lien photo, si disponible">
+        <textarea id="observation" placeholder="Observation terrain"></textarea>
+
+        <button class="btn orange" onclick="getGPS()">Capturer la position GPS</button>
+        <input id="latitude" placeholder="Latitude">
+        <input id="longitude" placeholder="Longitude">
+
+        <button class="btn green" onclick="addMaison()">Enregistrer</button>
+      </div>
+    </section>
+
+    <section id="maisons" class="section">
+      <div class="card">
+        <h2>Maisons suivies</h2>
+        <input id="searchMaison" onkeyup="renderMaisons()" placeholder="Rechercher une maison">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Code</th>
+                <th>Photo</th>
+                <th>Zone</th>
+                <th>Propriétaire</th>
+                <th>Téléphone</th>
+                <th>Statut</th>
+                <th>GPS</th>
+                <th>Agent</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="maisonsTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="suivi" class="section">
+      <div class="card">
+        <h2>Suivi mensuel</h2>
+        <select id="suiviMaison"></select>
+
+        <select id="suiviEtat">
+          <option value="fondation">Fondation</option>
+          <option value="elevation">Élévation</option>
+          <option value="toiture">Toiture</option>
+          <option value="finition">Finition</option>
+          <option value="achevee">Achevée</option>
+          <option value="cle">Clé récupérée</option>
+          <option value="louee">Louée</option>
+        </select>
+
+        <textarea id="suiviCommentaire" placeholder="Commentaire du suivi"></textarea>
+        <input id="suiviPhoto" placeholder="Lien photo du suivi">
+        <button class="btn green" onclick="addSuivi()">Ajouter le suivi</button>
+      </div>
+
+      <div class="card">
+        <h2>Historique</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Maison</th>
+                <th>Statut</th>
+                <th>Commentaire</th>
+                <th>Agent</th>
+              </tr>
+            </thead>
+            <tbody id="suiviTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="cles" class="section">
+      <div class="card">
+        <h2>Clés récupérées</h2>
+        <select id="cleMaison"></select>
+        <input id="loyer" type="number" placeholder="Prix du loyer">
+        <input id="commission" type="number" placeholder="Commission agence">
+        <textarea id="conditionCle" placeholder="Conditions avec le propriétaire"></textarea>
+        <button class="btn green" onclick="addCle()">Valider la clé</button>
+      </div>
+
+      <div class="card">
+        <h2>Liste des clés</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Maison</th>
+                <th>Loyer</th>
+                <th>Commission</th>
+                <th>Conditions</th>
+              </tr>
+            </thead>
+            <tbody id="clesTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="location" class="section">
+      <div class="card">
+        <h2>Location</h2>
+        <select id="locationMaison"></select>
+        <input id="locataire" placeholder="Nom du premier locataire">
+        <input id="telLocataire" placeholder="Téléphone locataire">
+        <input id="montantPaye" type="number" placeholder="Montant payé">
+        <textarea id="noteLocation" placeholder="Observation"></textarea>
+        <button class="btn green" onclick="addLocation()">Enregistrer la location</button>
+      </div>
+
+      <div class="card">
+        <h2>Maisons louées</h2>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Maison</th>
+                <th>Locataire</th>
+                <th>Téléphone</th>
+                <th>Montant</th>
+              </tr>
+            </thead>
+            <tbody id="locationsTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <section id="users" class="section">
+      <div class="card">
+        <h2>Utilisateurs</h2>
+        <input id="newName" placeholder="Nom complet">
+        <input id="newUsername" placeholder="Nom d'utilisateur">
+        <input id="newPin" placeholder="Code PIN">
+        <select id="newRole">
+          <option value="Agent">Agent</option>
+          <option value="Directeur">Directeur</option>
+          <option value="Admin">Admin</option>
+        </select>
+        <button class="btn green" onclick="addUser()">Créer utilisateur</button>
+      </div>
+
+      <div class="card">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Nom</th>
+                <th>Utilisateur</th>
+                <th>Rôle</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="usersTable"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</div>
+
+<script>
+  const firebaseConfig = {
+  apiKey: "AIzaSyBZ6p5SlP9Vb67QIjH9mAR7KkTqRLp1Odk",
+  authDomain: "elior-immo-track.firebaseapp.com",
+  projectId: "elior-immo-track",
+  storageBucket: "elior-immo-track.firebasestorage.app",
+  messagingSenderId: "346793526738",
+  appId: "1:346793526738:web:39e8b9a8959e9979c9b40b"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+
+let currentUser = null;
+let maisons = [];
+let suivis = [];
+let cles = [];
+let locations = [];
+let users = [];
+
+function showSection(id,btn){
+  document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+  document.getElementById(id).classList.add("active");
+
+  document.querySelectorAll(".nav button").forEach(b=>b.classList.remove("active"));
+  if(btn) btn.classList.add("active");
+}
+
+function today(){
+  return new Date().toLocaleDateString("fr-FR");
+}
+
+function generateCode(){
+  return "IMT-" + Date.now().toString().slice(-6);
+}
+
+function badge(etat){
+  const labels = {
+    fondation:"Fondation",
+    elevation:"Élévation",
+    toiture:"Toiture",
+    finition:"Finition",
+    achevee:"Achevée",
+    cle:"Clé récupérée",
+    louee:"Louée"
+  };
+  return `<span class="badge ${etat}">${labels[etat] || etat}</span>`;
+}
+
+async function createDefaultAdmin(){
+  const snap = await db.collection("users").where("username","==","admin").get();
+  if(snap.empty){
+    await db.collection("users").add({
+      name:"Administrateur",
+      username:"admin",
+      pin:"0990",
+      role:"Admin",
+      createdAt:new Date()
+    });
+  }
+}
+createDefaultAdmin();
+
+async function login(){
+  const username = document.getElementById("loginUsername").value.trim();
+  const pin = document.getElementById("loginPin").value.trim();
+
+  if(!username || !pin){
+    alert("Veuillez remplir les champs.");
+    return;
+  }
+
+  const snap = await db.collection("users")
+    .where("username","==",username)
+    .where("pin","==",pin)
+    .get();
+
+  if(snap.empty){
+    alert("Identifiants incorrects.");
+    return;
+  }
+
+  snap.forEach(doc=>{
+    currentUser = {id:doc.id,...doc.data()};
+  });
+
+  localStorage.setItem("eliotUser",JSON.stringify(currentUser));
+  startApp();
+}
+
+function startApp(){
+  document.getElementById("loginBox").classList.add("hidden");
+  document.getElementById("app").classList.remove("hidden");
+  document.getElementById("userInfo").innerText =
+    currentUser.name + " — " + currentUser.role;
+
+  if(currentUser.role === "Admin"){
+    document.getElementById("usersBtn").classList.remove("hidden");
+  }
+
+  loadData();
+}
+
+function logout(){
+  localStorage.removeItem("eliotUser");
+  location.reload();
+}
+
+const savedUser = localStorage.getItem("eliotUser");
+if(savedUser){
+  currentUser = JSON.parse(savedUser);
+  startApp();
+}
+
+function getGPS(){
+  if(!navigator.geolocation){
+    alert("GPS non disponible.");
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(pos=>{
+    document.getElementById("latitude").value = pos.coords.latitude;
+    document.getElementById("longitude").value = pos.coords.longitude;
+  },()=>{
+    alert("Impossible de récupérer la position GPS.");
+  });
+}
+
+async function addMaison(){
+  const data = {
+    code:generateCode(),
+    quartier:document.getElementById("quartier").value,
+    typeBien:document.getElementById("typeBien").value,
+    etat:document.getElementById("etat").value,
+    nbLogements:document.getElementById("nbLogements").value,
+    proprietaire:document.getElementById("proprietaire").value,
+    telephone:document.getElementById("telephone").value,
+    photoUrl:document.getElementById("photoUrl").value,
+    observation:document.getElementById("observation").value,
+    latitude:document.getElementById("latitude").value,
+    longitude:document.getElementById("longitude").value,
+    agentId:currentUser.id,
+    agentName:currentUser.name,
+    createdAt:new Date()
+  };
+
+  if(!data.quartier || !data.proprietaire || !data.telephone){
+    alert("Zone, propriétaire et téléphone sont obligatoires.");
+    return;
+  }
+
+  await db.collection("maisons").add(data);
+  alert("Maison enregistrée avec succès.");
+
+  document.querySelectorAll("#ajouter input,#ajouter textarea").forEach(e=>e.value="");
+}
+
+async function addSuivi(){
+  const maisonId = document.getElementById("suiviMaison").value;
+  const etat = document.getElementById("suiviEtat").value;
+
+  if(!maisonId){
+    alert("Sélectionnez une maison.");
+    return;
+  }
+
+  const maison = maisons.find(m=>m.id===maisonId);
+
+  await db.collection("suivis").add({
+    maisonId,
+    maisonCode:maison.code,
+    quartier:maison.quartier,
+    etat,
+    commentaire:document.getElementById("suiviCommentaire").value,
+    photo:document.getElementById("suiviPhoto").value,
+    agentName:currentUser.name,
+    date:today(),
+    createdAt:new Date()
+  });
+
+  await db.collection("maisons").doc(maisonId).update({etat});
+  alert("Suivi ajouté.");
+}
+
+async function addCle(){
+  const maisonId = document.getElementById("cleMaison").value;
+  if(!maisonId){
+    alert("Sélectionnez une maison.");
+    return;
+  }
+
+  const maison = maisons.find(m=>m.id===maisonId);
+
+  await db.collection("cles").add({
+    maisonId,
+    maisonCode:maison.code,
+    quartier:maison.quartier,
+    loyer:document.getElementById("loyer").value,
+    commission:document.getElementById("commission").value,
+    condition:document.getElementById("conditionCle").value,
+    agentName:currentUser.name,
+    date:today(),
+    createdAt:new Date()
+  });
+
+  await db.collection("maisons").doc(maisonId).update({etat:"cle"});
+  alert("Clé récupérée enregistrée.");
+}
+
+async function addLocation(){
+  const maisonId = document.getElementById("locationMaison").value;
+  if(!maisonId){
+    alert("Sélectionnez une maison.");
+    return;
+  }
+
+  const maison = maisons.find(m=>m.id===maisonId);
+
+  await db.collection("locations").add({
+    maisonId,
+    maisonCode:maison.code,
+    quartier:maison.quartier,
+    locataire:document.getElementById("locataire").value,
+    telLocataire:document.getElementById("telLocataire").value,
+    montantPaye:document.getElementById("montantPaye").value,
+    note:document.getElementById("noteLocation").value,
+    agentName:currentUser.name,
+    date:today(),
+    createdAt:new Date()
+  });
+
+  await db.collection("maisons").doc(maisonId).update({etat:"louee"});
+  alert("Location enregistrée.");
+}
+
+async function addUser(){
+  if(currentUser.role !== "Admin"){
+    alert("Accès réservé à l’Admin.");
+    return;
+  }
+
+  const data = {
+    name:document.getElementById("newName").value,
+    username:document.getElementById("newUsername").value,
+    pin:document.getElementById("newPin").value,
+    role:document.getElementById("newRole").value,
+    createdAt:new Date()
+  };
+
+  if(!data.name || !data.username || !data.pin){
+    alert("Veuillez remplir tous les champs.");
+    return;
+  }
+
+  await db.collection("users").add(data);
+  alert("Utilisateur créé.");
+}
+
+async function deleteMaison(id){
+  if(currentUser.role !== "Admin"){
+    alert("Seul l’Admin peut supprimer.");
+    return;
+  }
+
+  if(confirm("Supprimer cette maison ?")){
+    await db.collection("maisons").doc(id).delete();
+  }
+}
+
+async function deleteUser(id){
+  if(currentUser.role !== "Admin") return;
+
+  if(confirm("Supprimer cet utilisateur ?")){
+    await db.collection("users").doc(id).delete();
+  }
+}
+
+function loadData(){
+  db.collection("maisons").orderBy("createdAt","desc").onSnapshot(snap=>{
+    maisons = [];
+    snap.forEach(doc=>maisons.push({id:doc.id,...doc.data()}));
+    renderDashboard();
+    renderMaisons();
+    renderSelects();
+  });
+
+  db.collection("suivis").orderBy("createdAt","desc").onSnapshot(snap=>{
+    suivis = [];
+    snap.forEach(doc=>suivis.push({id:doc.id,...doc.data()}));
+    renderSuivis();
+  });
+
+  db.collection("cles").orderBy("createdAt","desc").onSnapshot(snap=>{
+    cles = [];
+    snap.forEach(doc=>cles.push({id:doc.id,...doc.data()}));
+    renderCles();
+  });
+
+  db.collection("locations").orderBy("createdAt","desc").onSnapshot(snap=>{
+    locations = [];
+    snap.forEach(doc=>locations.push({id:doc.id,...doc.data()}));
+    renderLocations();
+  });
+
+  db.collection("users").onSnapshot(snap=>{
+    users = [];
+    snap.forEach(doc=>users.push({id:doc.id,...doc.data()}));
+    renderUsers();
+  });
+}
+
+function renderDashboard(){
+  document.getElementById("totalMaisons").innerText = maisons.length;
+  document.getElementById("constructionCount").innerText =
+    maisons.filter(m=>["fondation","elevation","toiture","finition"].includes(m.etat)).length;
+  document.getElementById("acheveeCount").innerText =
+    maisons.filter(m=>m.etat==="achevee").length;
+  document.getElementById("loueeCount").innerText =
+    maisons.filter(m=>m.etat==="louee").length;
+}
+
+function renderMaisons(){
+  const q = document.getElementById("searchMaison")?.value.toLowerCase() || "";
+  const tbody = document.getElementById("maisonsTable");
+  tbody.innerHTML = "";
+
+  maisons.filter(m=>
+    (m.quartier || "").toLowerCase().includes(q) ||
+    (m.proprietaire || "").toLowerCase().includes(q) ||
+    (m.telephone || "").toLowerCase().includes(q)
+  ).forEach(m=>{
+    tbody.innerHTML += `
+      <tr>
+        <td>${m.code}</td>
+        <td>${m.photoUrl ? `<img class="photo" src="${m.photoUrl}">` : "-"}</td>
+        <td>${m.quartier}</td>
+        <td>${m.proprietaire}</td>
+        <td>${m.telephone}</td>
+        <td>${badge(m.etat)}</td>
+        <td>
+          ${m.latitude && m.longitude ?
+          `<a target="_blank" href="https://www.google.com/maps?q=${m.latitude},${m.longitude}">Voir</a>` : "-"}
+        </td>
+        <td>${m.agentName || "-"}</td>
+        <td>
+          ${currentUser.role==="Admin" ?
+          `<button class="btn red" onclick="deleteMaison('${m.id}')">Supprimer</button>` : "-"}
+        </td>
+      </tr>
+    `;
+  });
+}
+
+function renderSelects(){
+  ["suiviMaison","cleMaison","locationMaison"].forEach(id=>{
+    const el = document.getElementById(id);
+    el.innerHTML = `<option value="">Sélectionner une maison</option>`;
+    maisons.forEach(m=>{
+      el.innerHTML += `<option value="${m.id}">${m.code} - ${m.quartier} - ${m.proprietaire}</option>`;
+    });
+  });
+}
+
+function renderSuivis(){
+  const tbody = document.getElementById("suiviTable");
+  tbody.innerHTML = "";
+  suivis.forEach(s=>{
+    tbody.innerHTML += `
+      <tr>
+        <td>${s.date}</td>
+        <td>${s.maisonCode} - ${s.quartier}</td>
+        <td>${badge(s.etat)}</td>
+        <td>${s.commentaire || "-"}</td>
+        <td>${s.agentName || "-"}</td>
+      </tr>
+    `;
+  });
+}
+
+function renderCles(){
+  const tbody = document.getElementById("clesTable");
+  tbody.innerHTML = "";
+  cles.forEach(c=>{
+    tbody.innerHTML += `
+      <tr>
+        <td>${c.date}</td>
+        <td>${c.maisonCode} - ${c.quartier}</td>
+        <td>${c.loyer || 0} FCFA</td>
+        <td>${c.commission || 0} FCFA</td>
+        <td>${c.condition || "-"}</td>
+      </tr>
+    `;
+  });
+}
+
+function renderLocations(){
+  const tbody = document.getElementById("locationsTable");
+  tbody.innerHTML = "";
+  locations.forEach(l=>{
+    tbody.innerHTML += `
+      <tr>
+        <td>${l.date}</td>
+        <td>${l.maisonCode} - ${l.quartier}</td>
+        <td>${l.locataire}</td>
+        <td>${l.telLocataire}</td>
+        <td>${l.montantPaye || 0} FCFA</td>
+      </tr>
+    `;
+  });
+}
+
+function renderUsers(){
+  const tbody = document.getElementById("usersTable");
+  tbody.innerHTML = "";
+
+  users.forEach(u=>{
+    tbody.innerHTML += `
+      <tr>
+        <td>${u.name}</td>
+        <td>${u.username}</td>
+        <td>${u.role}</td>
+        <td>
+          ${currentUser && currentUser.role==="Admin" && u.username !== "admin" ?
+          `<button class="btn red" onclick="deleteUser('${u.id}')">Supprimer</button>` : "-"}
+        </td>
+      </tr>
+    `;
+  });
+}
+</script>
+
+</body>
+</html>
